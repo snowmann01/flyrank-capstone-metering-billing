@@ -1,0 +1,24 @@
+name: flyrank-capstone-metering-billing
+description: Usage metering, quota enforcement, cost calculation and Stripe test-mode billing engine
+
+# One command boots the whole system (API + Postgres). Copy .env.example to .env first.
+run: docker compose up --build
+
+# Demo data (two tenants). Idempotent; the container also runs it automatically on start.
+seed: docker compose exec api npm run seed
+
+# Optional. Needs Postgres reachable via TEST_DATABASE_URL or DATABASE_URL (the compose db publishes 5432).
+test: npm test
+
+base_url: http://localhost:3000
+
+# Demo API keys created by the seed step (public demo values, not secrets):
+#   demo-key-acme    -> Free plan tenant
+#   demo-key-globex  -> Pro plan tenant
+endpoints:
+  - { method: GET,  path: /health }
+  - { method: GET,  path: /plans }
+  - { method: POST, path: /generate,         auth: "X-API-Key", headers: ["Idempotency-Key"] }
+  - { method: GET,  path: /usage,            auth: "X-API-Key" }
+  - { method: POST, path: /billing/checkout, auth: "X-API-Key" }
+  - { method: POST, path: /webhooks/stripe,  auth: "Stripe-Signature" }
